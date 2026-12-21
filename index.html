@@ -106,7 +106,7 @@ textarea{min-height:170px;line-height:22px;padding:8px 0}
 
 <div id="app">
  <section id="home" class="screen">
-  <header class="bar"><div style="display:flex"><button class="ib" id="hMenu" aria-label="Open branches"></button><span class="ib" aria-hidden="true"></span></div><h1>Ventures</h1><div style="display:flex"><button class="ib" id="hSearch" aria-label="Search"></button><button class="ib" id="hSet" aria-label="Settings"></button></div></header>
+  <header class="bar"><button class="ib" id="hMenu" aria-label="Open branches"></button><h1>Ventures</h1><button class="ib" id="hSearch" aria-label="Search"></button></header>
   <div id="homeTop"></div>
   <div class="scroll" id="feed"></div>
  </section>
@@ -159,6 +159,18 @@ async function save(kind,obj){
   try{await put(kind,obj);dbOK=true}catch(e){dbOK=false;toast('Could not save — export a backup now',null)}
   mirror();scheduleSync();
 }
+async function migrate(){
+  let ch=false;
+  for(const p of S.posts){
+    if(p.deletedAt)continue;const n=S.nodes.find(x=>x.id===p.node);
+    if(!n||n.deletedAt||(n.kind!=='market'&&n.kind!=='agent'))continue;
+    const title=n.kind==='market'?'Follow-up':(/EAC/i.test(p.text)?'EAC certification':'Notes');
+    let t=S.nodes.find(x=>x.parent===n.id&&x.kind==='topic'&&x.title===title&&!x.deletedAt);
+    if(!t){t={id:'mig-'+n.id+'-'+title.replace(/\W+/g,'').toLowerCase(),parent:n.id,title,kind:'topic',created:p.created,deletedAt:0};S.nodes.push(t);if(idb)await put('nodes',t)}
+    p.node=t.id;if(idb)await put('posts',p);ch=true;
+  }
+  if(ch){mirror();scheduleSync()}
+}
 async function loadAll(){
   try{idb=await openDB();S.nodes=await getAll('nodes');S.posts=await getAll('posts');const m=await getOne('meta','lastBackup');S.lastBackup=m?m.v:0}
   catch(e){dbOK=false;idb=null}
@@ -168,6 +180,7 @@ async function loadAll(){
     else if(!localStorage.getItem('branches_seeded')){await seed();localStorage.setItem('branches_seeded','1')}
   }
   localStorage.setItem('branches_seeded','1');
+  try{await migrate()}catch(e){}
 }
 async function seed(){
   const base=Date.now();let i=0;
@@ -242,7 +255,7 @@ function rowHTML(n,lvl){
 function renderTree(){
   let h=roots().map(n=>rowHTML(n,0)).join('');
   if(!S.nodes.length)h='<div class="empty">No data found on this device.<br>Open Settings to restore from a backup.</div>';
-  if(U.edit)h+=`<div style="padding:14px 16px"><button class="btn ghost" data-add="" style="display:inline-flex">+ New direction</button></div>`;
+  if(U.edit)h+=`<div style="padding:14px 16px;display:flex;gap:10px"><button class="btn ghost" data-add="" style="display:inline-flex">+ New direction</button><button class="btn ghost" data-act="settings" style="display:inline-flex">Settings</button></div>`;
   $('#treeList').innerHTML=h;$('#tEdit').textContent=U.edit?'Done':'Edit';
 }
 function renderBranch(){
@@ -400,10 +413,9 @@ document.addEventListener('click',async e=>{
   if(t.dataset.act==='gh'){syncSheet();return}
   if(t.dataset.act==='hint'){localStorage.setItem('branches_hint','1');renderHome();return}
 });
-$('#hMenu').innerHTML=ic('menu');$('#hSearch').innerHTML=ic('search');$('#tBack').innerHTML=ic('back');$('#hSet').innerHTML=ic('gear');$('#bBack').innerHTML=ic('back');$('#bAdd').innerHTML=ic('plus');$('#nTree').innerHTML=ic('tree');$('#nHome').innerHTML=ic('home');
+$('#hMenu').innerHTML=ic('menu');$('#hSearch').innerHTML=ic('search');$('#tBack').innerHTML=ic('back');$('#bBack').innerHTML=ic('back');$('#bAdd').innerHTML=ic('plus');$('#nTree').innerHTML=ic('tree');$('#nHome').innerHTML=ic('home');
 $('#hMenu').onclick=()=>go('tree');$('#tBack').onclick=()=>go('home');$('#bBack').onclick=back;
 $('#nTree').onclick=()=>go('tree');$('#nHome').onclick=()=>go('home');
-$('#hSet').onclick=settingsSheet;
 function themeIcon(){const d=document.documentElement.dataset.theme==='dark';$('#tTheme').innerHTML=ic(d?'moon':'sun')}
 $('#tTheme').onclick=()=>{const d=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=d;try{localStorage.setItem('branches_theme',d)}catch(e){}
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d==='dark'?'#0d0d0d':'#ffffff';themeIcon()};themeIcon();$('#tEdit').onclick=()=>{U.edit=!U.edit;renderTree()};
@@ -422,7 +434,7 @@ document.addEventListener('touchend',e=>{if($('#sw').classList.contains('show'))
   if(dx>0){if(cur==='home')go('tree');else if(cur==='branch')back()}else{if(cur==='tree')go('home')}},{passive:true});
 
 /* ---------- boot ---------- */
-window.APP_VERSION='1.0.3';
+window.APP_VERSION='1.0.4';
 (async()=>{
   const sp=$('#splash'),t0=Date.now(),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   requestAnimationFrame(()=>sp.classList.add('go'));
