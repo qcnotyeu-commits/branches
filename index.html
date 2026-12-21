@@ -39,6 +39,7 @@ header.bar h1{margin:0;font-size:calc(20px*var(--fs));font-weight:700;letter-spa
 .ph b{font-weight:600;font-size:calc(15px*var(--fs))}.ph .t{color:var(--mute);font-size:calc(13px*var(--fs));margin-left:6px}
 .more{width:44px;height:32px;margin:-6px -10px -6px 0;display:flex;align-items:center;justify-content:flex-end;padding-right:10px;color:var(--mute)}
 .crumb{font-size:calc(12.5px*var(--fs));line-height:calc(19px*var(--fs));color:var(--mute);margin-top:2px}
+.crumb span{color:var(--mute);font-size:calc(12.5px*var(--fs))}
 .crumb button{display:inline;color:var(--mute);padding:0;font-size:calc(12.5px*var(--fs))}.crumb button:last-child{color:var(--ink);font-weight:600}
 .crumb i{font-style:normal;color:var(--arrow);margin:0 4px}
 .pt{font-size:calc(15.5px*var(--fs));line-height:calc(21px*var(--fs));margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -222,7 +223,7 @@ function lastDate(id){const ids=new Set(subtree(id));let m=0;livePosts().forEach
 /* ---------- ui state ---------- */
 const U={stack:['home'],edit:false,collapsed:new Set(JSON.parse(localStorage.getItem('branches_col')||'[]')),limit:80,q:'',searching:false,curBranch:null};
 const trKey=(id,l)=>id+':'+l;
-function crumbHTML(id){return '<div class="crumb">'+path(id).map(n=>`<button data-go="${n.id}">${esc(n.title)}</button>`).join('<i>›</i>')+'</div>'}
+function crumbHTML(id){return '<div class="crumb">'+path(id).map(n=>n.kind==='topic'?`<button data-go="${n.id}">${esc(n.title)}</button>`:`<span>${esc(n.title)}</span>`).join('<i>›</i>')+'</div>'}
 const AV=()=>{try{return localStorage.getItem('branches_avatar')||''}catch(e){return ''}};
 function postHTML(p){
   return `<article class="post" data-p="${p.id}"><div class="av">${AV()?`<img src="${AV()}" alt="">`:'T'}</div><div class="pb"><div class="ph"><div><b>Tahir</b><span class="t">${fmt(p.created,true)}${p.updated&&p.updated-p.created>1500?' · edited':''}</span></div><button class="more" data-more="${p.id}" aria-label="Post options">${ic('more',20)}</button></div>${crumbHTML(p.node)}<div class="pt" dir="auto">${linkify(p.text)}</div></div></article>`;
@@ -269,6 +270,7 @@ function renderBranch(){
 function renderAll(){renderHome();renderTree();if(U.curBranch)renderBranch();setNav()}
 function setNav(){const cur=U.stack[U.stack.length-1];$('#nTree').className=cur==='tree'?'on':'';$('#nHome').className=cur==='home'?'on':''}
 function go(where,id){
+  if(where==='branch'&&!(byId(id)&&byId(id).kind==='topic'))return;
   if(where==='branch'){U.curBranch=id;renderBranch();U.stack=U.stack.filter(x=>x!=='branch');U.stack.push('branch');$('#tree').classList.remove('open');$('#branch').classList.add('open')}
   else if(where==='tree'){U.stack=['home','tree'];renderTree();$('#branch').classList.remove('open');$('#tree').classList.add('open')}
   else{U.stack=['home'];$('#tree').classList.remove('open');$('#branch').classList.remove('open');renderHome()}
@@ -422,8 +424,9 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest('button,a,label');if(!t)return;
   if(t.matches('[data-x]')){closeSheet();return}
   if(t.dataset.go){go('branch',t.dataset.go);return}
-  if(t.dataset.open){go('branch',t.dataset.open);return}
-  if(t.dataset.tog){const id=t.dataset.tog;if(!kids(id).length)return go('branch',id);U.collapsed.has(id)?U.collapsed.delete(id):U.collapsed.add(id);localStorage.setItem('branches_col',JSON.stringify([...U.collapsed]));renderTree();return}
+  if(t.dataset.open){const n=byId(t.dataset.open);if(n&&n.kind==='topic'){go('branch',n.id);return}
+    if(kids(n.id).length){U.collapsed.has(n.id)?U.collapsed.delete(n.id):U.collapsed.add(n.id);localStorage.setItem('branches_col',JSON.stringify([...U.collapsed]));renderTree()}else toast('No topics yet. Tap Edit, then + to add one.',null);return}
+  if(t.dataset.tog){const id=t.dataset.tog;if(!kids(id).length){if(byId(id).kind==='topic')go('branch',id);else toast('No topics yet. Tap Edit, then + to add one.',null);return}U.collapsed.has(id)?U.collapsed.delete(id):U.collapsed.add(id);localStorage.setItem('branches_col',JSON.stringify([...U.collapsed]));renderTree();return}
   if(t.dataset.more){const p=S.posts.find(x=>x.id===t.dataset.more);
     sheet(`<button class="item" data-pe="${p.id}">Edit</button><button class="item" data-pc="${p.id}">Copy text</button><button class="item" data-pd="${p.id}" style="font-weight:700">Delete</button><button class="item" data-x style="color:var(--mute);border:0">Cancel</button>`,true);return}
   if(t.dataset.pe){const p=S.posts.find(x=>x.id===t.dataset.pe);closeSheet();composeSheet(byId(p.node),p);return}
@@ -467,7 +470,7 @@ document.addEventListener('touchend',e=>{if($('#sw').classList.contains('show'))
   if(dx>0){if(cur==='home')go('tree');else if(cur==='branch')back()}else{if(cur==='tree')go('home')}},{passive:true});
 
 /* ---------- boot ---------- */
-window.APP_VERSION='1.0.5';
+window.APP_VERSION='1.0.6';
 (async()=>{
   const sp=$('#splash'),t0=Date.now(),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   requestAnimationFrame(()=>sp.classList.add('go'));
