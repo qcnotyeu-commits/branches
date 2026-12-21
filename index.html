@@ -208,13 +208,11 @@ const livePosts=()=>S.posts.filter(p=>!p.deletedAt&&byId(p.node)&&alive(byId(p.n
 function lastDate(id){const ids=new Set(subtree(id));let m=0;livePosts().forEach(p=>{if(ids.has(p.node)&&p.created>m)m=p.created});return m}
 
 /* ---------- ui state ---------- */
-const U={stack:['home'],edit:false,collapsed:new Set(JSON.parse(localStorage.getItem('branches_col')||'[]')),limit:80,q:'',searching:false,tr:{},curBranch:null};
+const U={stack:['home'],edit:false,collapsed:new Set(JSON.parse(localStorage.getItem('branches_col')||'[]')),limit:80,q:'',searching:false,curBranch:null};
 const trKey=(id,l)=>id+':'+l;
 function crumbHTML(id){return '<div class="crumb">'+path(id).map(n=>`<button data-go="${n.id}">${esc(n.title)}</button>`).join('<i>›</i>')+'</div>'}
 function postHTML(p){
-  const t=U.tr[p.id];
-  const tr=t?`<div class="pr"><small>${t.lang==='en'?'ENGLISH':'中文'}</small>${t.loading?'Translating…':esc(t.text)}</div>`:'';
-  return `<article class="post" data-p="${p.id}"><div class="av">T</div><div class="pb"><div class="ph"><div><b>takhir</b><span class="t">${fmt(p.created,true)}${p.updated&&p.updated-p.created>1500?' · edited':''}</span></div><button class="more" data-more="${p.id}" aria-label="Post options">${ic('more',20)}</button></div>${crumbHTML(p.node)}<div class="pt" dir="auto">${linkify(p.text)}</div>${tr}<div class="pa"><button data-tr="en" data-id="${p.id}" class="${t&&t.lang==='en'?'on':''}" aria-label="Translate to English">EN</button><button data-tr="zh" data-id="${p.id}" class="${t&&t.lang==='zh'?'on':''}" aria-label="Translate to Chinese">中文</button></div></div></article>`;
+  return `<article class="post" data-p="${p.id}"><div class="av">T</div><div class="pb"><div class="ph"><div><b>takhir</b><span class="t">${fmt(p.created,true)}${p.updated&&p.updated-p.created>1500?' · edited':''}</span></div><button class="more" data-more="${p.id}" aria-label="Post options">${ic('more',20)}</button></div>${crumbHTML(p.node)}<div class="pt" dir="auto">${linkify(p.text)}</div></div></article>`;
 }
 function feedHTML(list,lim){
   if(!list.length)return '<div class="empty">No posts here yet.</div>';
@@ -226,8 +224,6 @@ function renderHome(){
   if(U.q){const q=U.q.toLowerCase();list=list.filter(p=>p.text.toLowerCase().includes(q)||path(p.node).some(n=>n.title.toLowerCase().includes(q)))}
   let top='';
   if(U.searching)top=`<div class="srch"><div class="field"><input type="search" id="q" placeholder="Search posts and branches" value="${esc(U.q)}" autocomplete="off" autocapitalize="off"></div></div>`;
-  const nb=S.posts.length&&(Date.now()-S.lastBackup>7*864e5);
-  if(nb&&!U.searching)top+=`<div class="banner"><span>${S.lastBackup?'Last backup was more than a week ago.':'No backup yet.'} Save one so nothing gets lost.</span><button data-act="settings">Back up</button></div>`;
   if(!isStandalone()&&/iphone|ipad/i.test(navigator.userAgent)&&!localStorage.getItem('branches_hint'))top+=`<div class="banner"><span>Install: tap Share, then “Add to Home Screen”.</span><button data-act="hint">OK</button></div>`;
   const keep=document.activeElement&&document.activeElement.id==='q';
   $('#homeTop').innerHTML=top;
@@ -281,7 +277,7 @@ function composeSheet(node,post){
   const tx=$('#cTx'),ok=$('#cOk');setTimeout(()=>tx.focus(),60);tx.setSelectionRange(tx.value.length,tx.value.length);
   tx.oninput=()=>{ok.disabled=!tx.value.trim();if(!post)try{localStorage.setItem(key,tx.value)}catch(e){}};
   ok.onclick=async()=>{const v=tx.value.trim();if(!v)return;
-    if(post){post.text=v;post.updated=Date.now();delete U.tr[post.id];await save('posts',post)}
+    if(post){post.text=v;post.updated=Date.now();await save('posts',post)}
     else{const p={id:uid(),node:node.id,text:v,created:Date.now(),updated:Date.now(),deletedAt:0};S.posts.push(p);await save('posts',p);try{localStorage.removeItem(key)}catch(e){}}
     closeSheet();renderAll()};
 }
@@ -294,37 +290,6 @@ function inputSheet(title,val,kindOpts,done){
   $('#sheet').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;$('#sheet').querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('on',x===b))});
   const go_=()=>{const v=tx.value.trim();if(!v)return;done(v,kind);closeSheet()};
   $('#iOk').onclick=go_;tx.onkeydown=e=>{if(e.key==='Enter')go_()};
-}
-
-/* ---------- translation ---------- */
-const cut=(t,n)=>{const out=[];let s=t;while(s.length>n){let i=s.lastIndexOf('\n',n);if(i<n*.4)i=s.lastIndexOf('. ',n);if(i<n*.4)i=n;out.push(s.slice(0,i+1));s=s.slice(i+1)}out.push(s);return out};
-async function gtx(text,tl){
-  const parts=cut(text,1400);let out='',src='';
-  for(const p of parts){
-    const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+tl+'&dt=t&q='+encodeURIComponent(p));
-    if(!r.ok)throw new Error('http '+r.status);const j=await r.json();out+=(j[0]||[]).map(x=>x[0]).join('');src=src||j[2]||''}
-  return{text:out,src};
-}
-async function mymemory(text,tl){
-  if(text.length>450)throw new Error('long');
-  const sl=/[\u0400-\u04FF]/.test(text)?'ru':/[\u4e00-\u9fff]/.test(text)?'zh-CN':'en';
-  const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(text)+'&langpair='+sl+'|'+tl);
-  const j=await r.json();if(!j.responseData||!j.responseData.translatedText)throw new Error('mm');return{text:j.responseData.translatedText,src:sl};
-}
-async function translate(p,lang){
-  const cur=U.tr[p.id];if(cur&&cur.lang===lang&&!cur.loading){delete U.tr[p.id];renderAll();return}
-  const tl=lang==='en'?'en':'zh-CN',k=tl+':'+hash(p.text);
-  let c=null;try{c=idb?await getOne('tr',k):null}catch(e){}
-  if(c){U.tr[p.id]={lang,text:c.v};renderAll();return}
-  U.tr[p.id]={lang,loading:true,text:''};renderAll();
-  try{
-    let r;try{r=await gtx(p.text,tl)}catch(e){r=await mymemory(p.text,tl)}
-    const same=r.src&&r.src.toLowerCase().startsWith(lang==='en'?'en':'zh');
-    const text=same?'(Already in this language)':r.text;
-    if(!same&&idb)try{await put('tr',{k,v:text})}catch(e){}
-    U.tr[p.id]={lang,text};
-  }catch(e){U.tr[p.id]={lang,text:navigator.onLine?'Translation is unavailable right now.':'No internet. Translations you opened before still work offline.'}}
-  renderAll();
 }
 
 /* ---------- backup / settings ---------- */
@@ -361,8 +326,7 @@ async function settingsSheet(){
   <div class="lbl">Status</div>
   <div class="item"><span>Storage</span><small>${persisted}${dbOK?'':' · write error'}</small></div>
   <div class="item"><span>Posts / branches</span><small>${livePosts().length} / ${S.nodes.filter(alive).length}</small></div>
-  <div class="item"><span>Version</span><small>${window.APP_VERSION}</small></div>
-  <div class="lbl" style="line-height:18px">Translation (EN / 中文) needs internet and sends only the post you tap to a translation service. Everything else works offline.</div>`,false);
+  <div class="item"><span>Version</span><small>${window.APP_VERSION}</small></div>`,false);
   $('#imp').onchange=e=>{if(e.target.files[0])importBackup(e.target.files[0])};
 }
 function trashSheet(){
@@ -417,7 +381,6 @@ document.addEventListener('click',async e=>{
   if(t.dataset.go){go('branch',t.dataset.go);return}
   if(t.dataset.open){go('branch',t.dataset.open);return}
   if(t.dataset.tog){const id=t.dataset.tog;if(!kids(id).length)return go('branch',id);U.collapsed.has(id)?U.collapsed.delete(id):U.collapsed.add(id);localStorage.setItem('branches_col',JSON.stringify([...U.collapsed]));renderTree();return}
-  if(t.dataset.tr){const p=S.posts.find(x=>x.id===t.dataset.id);if(p)translate(p,t.dataset.tr);return}
   if(t.dataset.more){const p=S.posts.find(x=>x.id===t.dataset.more);
     sheet(`<button class="item" data-pe="${p.id}">Edit</button><button class="item" data-pc="${p.id}">Copy text</button><button class="item" data-pd="${p.id}" style="font-weight:700">Delete</button><button class="item" data-x style="color:var(--mute);border:0">Cancel</button>`,true);return}
   if(t.dataset.pe){const p=S.posts.find(x=>x.id===t.dataset.pe);closeSheet();composeSheet(byId(p.node),p);return}
@@ -442,7 +405,10 @@ $('#hMenu').innerHTML=ic('menu');$('#hSearch').innerHTML=ic('search');$('#tBack'
 $('#hMenu').onclick=()=>go('tree');$('#tBack').onclick=()=>go('home');$('#bBack').onclick=back;
 $('#nTree').onclick=()=>go('tree');$('#nHome').onclick=()=>go('home');
 $('#tSet').onclick=settingsSheet;$('#tEdit').onclick=()=>{U.edit=!U.edit;renderTree()};
-$('#bAdd').onclick=()=>{const n=byId(U.curBranch);if(n)composeSheet(n)};
+$('#bAdd').onclick=()=>{const n=byId(U.curBranch);if(!n)return;
+  if(n.kind==='topic'){composeSheet(n);return}
+  if(n.kind==='market'){inputSheet('New topic in '+esc(n.title),'',null,async v=>{const t={id:uid(),parent:n.id,title:v,kind:'topic',created:Date.now(),deletedAt:0};S.nodes.push(t);await save('nodes',t);U.collapsed.delete(n.id);renderAll();go('branch',t.id)});return}
+  toast('Posts go only into a topic. Open a market and add a topic.',null)};
 $('#hSearch').onclick=()=>{U.searching=!U.searching;if(!U.searching)U.q='';renderHome();if(U.searching)setTimeout(()=>{const q=$('#q');q&&q.focus()},40)};
 document.addEventListener('input',e=>{if(e.target.id==='q'){U.q=e.target.value;renderHome()}});
 $('#sw').addEventListener('click',e=>{if(e.target.id==='sw')closeSheet()});
@@ -454,7 +420,7 @@ document.addEventListener('touchend',e=>{if($('#sw').classList.contains('show'))
   if(dx>0){if(cur==='home')go('tree');else if(cur==='branch')back()}else{if(cur==='tree')go('home')}},{passive:true});
 
 /* ---------- boot ---------- */
-window.APP_VERSION='1.0.1';
+window.APP_VERSION='1.0.2';
 (async()=>{
   const sp=$('#splash'),t0=Date.now(),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   requestAnimationFrame(()=>sp.classList.add('go'));
