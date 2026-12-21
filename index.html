@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ventures">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>Ventures</title>
+<style>
+:root{--ink:#101010;--mute:#6b6b6b;--line:#ececec;--chip:#f2f2f2;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#fff;color:var(--ink);font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",system-ui,sans-serif;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:inherit}
+svg{display:block}
+#app{position:fixed;inset:0;overflow:hidden}
+.screen{position:absolute;inset:0;background:#fff;display:flex;flex-direction:column;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+#tree{transform:translateX(-100%);z-index:2}
+#tree.open{transform:none}
+#branch{transform:translateX(100%);z-index:3}
+#branch.open{transform:none}
+header.bar{height:calc(56px + var(--sat));padding:var(--sat) 6px 0;display:flex;align-items:center;justify-content:space-between;flex:none}
+header.bar h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.3px;text-align:center;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ib{width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex:none;border-radius:22px}
+.tb{min-width:44px;height:44px;padding:0 10px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(110px + var(--sab))}
+.post{padding:14px 16px 12px;border-bottom:1px solid var(--line);display:flex;gap:12px}
+.av{width:36px;height:36px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px;flex:none}
+.pb{flex:1;min-width:0}
+.ph{display:flex;align-items:center;justify-content:space-between;min-height:22px}
+.ph b{font-weight:600;font-size:15px}.ph .t{color:var(--mute);font-size:13px;margin-left:6px}
+.more{width:44px;height:32px;margin:-6px -10px -6px 0;display:flex;align-items:center;justify-content:flex-end;padding-right:10px;color:var(--mute)}
+.crumb{font-size:12.5px;line-height:19px;color:var(--mute);margin-top:2px}
+.crumb button{display:inline;color:var(--mute);padding:0;font-size:12.5px}.crumb button:last-child{color:var(--ink);font-weight:600}
+.crumb i{font-style:normal;color:#a8a8a8;margin:0 4px}
+.pt{font-size:15.5px;line-height:21px;margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.pt a{text-decoration:underline}
+.pr{margin-top:8px;padding:9px 11px;border-radius:12px;background:#f5f5f5;font-size:15px;line-height:21px;white-space:pre-wrap;overflow-wrap:anywhere}
+.pr small{display:block;font-size:11.5px;color:var(--mute);margin-bottom:3px;letter-spacing:.3px}
+.pa{display:flex;gap:6px;margin-top:8px}
+.pa button{height:28px;padding:0 11px;border-radius:14px;background:var(--chip);font-size:12.5px;font-weight:600;color:#3d3d3d;min-width:44px}
+.pa button.on{background:var(--ink);color:#fff}
+.empty{padding:48px 28px;text-align:center;color:var(--mute);font-size:15px;line-height:21px}
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--sab));height:64px;padding:0 8px;border-radius:32px;background:rgba(244,244,244,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 6px 24px rgba(0,0,0,.12),0 0 0 1px rgba(0,0,0,.05);display:flex;align-items:center;gap:8px;z-index:10}
+.nav button{width:76px;height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center}
+.nav button.on{background:var(--ink);color:#fff}
+.row{display:flex;align-items:center;min-height:42px;padding-right:12px}
+.row .tg{width:32px;height:42px;display:flex;align-items:center;justify-content:center;color:var(--mute);flex:none}
+.row .rl{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;min-height:42px;align-items:center;text-align:left}
+.row .rl span{font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.l0 .rl span{font-size:16px;font-weight:700;letter-spacing:-.2px}
+.row .rl small{font-size:12.5px;color:var(--mute);flex:none}
+.row .rd{font-size:12.5px;color:var(--mute);white-space:nowrap;margin-left:6px}
+.row .ea{width:38px;height:42px;display:flex;align-items:center;justify-content:center;color:var(--ink);flex:none}
+.dot{width:5px;height:5px;border-radius:50%;background:#b0b0b0}
+.sheetwrap{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.35);display:none}
+.sheetwrap.show{display:block}
+.sheet{position:absolute;left:0;right:0;top:0;background:#fff;border-radius:0 0 22px 22px;padding:calc(var(--sat) + 8px) 16px 16px;max-height:100%;overflow:auto}
+.sheet.bottom{top:auto;bottom:0;border-radius:22px 22px 0 0;padding:16px 16px calc(var(--sab) + 16px)}
+.shh{display:flex;align-items:center;justify-content:space-between;min-height:48px}
+.shh h2{margin:0;font-size:17px;font-weight:700;text-align:center;flex:1}
+.btn{height:36px;padding:0 16px;border-radius:18px;background:var(--ink);color:#fff;font-size:15px;font-weight:600;display:flex;align-items:center}
+.btn[disabled]{opacity:.35}
+.btn.ghost{background:var(--chip);color:var(--ink)}
+textarea,input[type=text],input[type=search]{width:100%;font:inherit;font-size:16px;border:0;outline:0;background:transparent;color:var(--ink);resize:none}
+textarea{min-height:170px;line-height:22px;padding:8px 0}
+.field{background:#f4f4f4;border-radius:12px;padding:0 12px;height:44px;display:flex;align-items:center}
+.lbl{font-size:12.5px;color:var(--mute);margin:12px 0 6px}
+.item{display:flex;align-items:center;justify-content:space-between;min-height:50px;border-bottom:1px solid var(--line);font-size:16px;width:100%;text-align:left}
+.item small{color:var(--mute);font-size:13px}
+.seg{display:flex;gap:8px;margin-top:6px}.seg button{height:34px;padding:0 14px;border-radius:17px;background:var(--chip);font-size:14px;font-weight:600}.seg button.on{background:var(--ink);color:#fff}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(92px + var(--sab));z-index:60;background:var(--ink);color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;display:none;align-items:center;justify-content:space-between;gap:12px}
+.toast.show{display:flex}.toast button{font-weight:700;text-decoration:underline}
+.banner{margin:10px 16px 0;padding:11px 13px;border-radius:12px;background:#f4f4f4;font-size:14px;line-height:19px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.banner button{font-weight:700;white-space:nowrap}
+.srch{margin:6px 16px 4px}
+#splash{position:fixed;inset:0;z-index:100;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .45s}
+#splash.out{opacity:0;pointer-events:none}
+#splash svg{width:210px;height:230px;overflow:visible}
+.sp{fill:none;stroke:#101010;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
+.nd{fill:#101010;transform-box:fill-box;transform-origin:center;transform:scale(0)}
+.wm{font-size:40px;font-weight:700;letter-spacing:-1.2px;opacity:0;transform:translateY(8px);margin-top:14px}
+.fr{position:absolute;bottom:calc(60px + var(--sab));text-align:center;opacity:0;font-size:13px;color:#6b6b6b}.fr b{display:block;font-size:22px;color:#101010;letter-spacing:-.3px;margin-top:2px}
+#splash.go .sp{animation:draw 1.1s cubic-bezier(.5,0,.2,1) forwards}
+#splash.go .s2{animation-delay:.55s}#splash.go .s3{animation-delay:.7s}#splash.go .s4{animation-delay:.85s}
+#splash.go .nd{animation:pop .35s cubic-bezier(.3,1.6,.5,1) forwards}
+#splash.go .n1{animation-delay:1.35s}#splash.go .n2{animation-delay:1.45s}#splash.go .n3{animation-delay:1.55s}
+#splash.go .wm{animation:rise .5s ease-out 1.5s forwards}
+#splash.go .fr{animation:rise .5s ease-out 1.7s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}@keyframes pop{to{transform:scale(1)}}@keyframes rise{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.screen{transition:none}#splash .sp{stroke-dashoffset:0;animation:none!important}#splash .nd{transform:scale(1);animation:none!important}#splash .wm,#splash .fr{opacity:1;transform:none;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="splash"><svg viewBox="0 0 210 230" aria-hidden="true">
+<path class="sp s1" pathLength="1" d="M105 222V128"/>
+<path class="sp s2" pathLength="1" d="M105 128C105 96 52 104 44 56"/>
+<path class="sp s3" pathLength="1" d="M105 128V36"/>
+<path class="sp s4" pathLength="1" d="M105 128C105 96 158 104 166 56"/>
+<circle class="nd n1" cx="44" cy="52" r="8"/><circle class="nd n2" cx="105" cy="30" r="8"/><circle class="nd n3" cx="166" cy="52" r="8"/></svg>
+<div class="wm">Ventures</div>
+<div class="fr">from<b>WeScale</b></div></div>
+
+<div id="app">
+ <section id="home" class="screen">
+  <header class="bar"><button class="ib" id="hMenu" aria-label="Open branches"></button><h1>Ventures</h1><button class="ib" id="hSearch" aria-label="Search"></button></header>
+  <div id="homeTop"></div>
+  <div class="scroll" id="feed"></div>
+ </section>
+ <section id="tree" class="screen">
+  <header class="bar"><button class="ib" id="tBack" aria-label="Back"></button><h1>Branches</h1><div style="display:flex"><button class="ib" id="tSet" aria-label="Settings"></button><button class="tb" id="tEdit">Edit</button></div></header>
+  <div class="scroll" id="treeList"></div>
+ </section>
+ <section id="branch" class="screen">
+  <header class="bar"><button class="ib" id="bBack" aria-label="Back"></button><h1 id="bTitle"></h1><button class="ib" id="bAdd" aria-label="New post"></button></header>
+  <div id="bCrumb" style="padding:0 16px 10px;border-bottom:1px solid var(--line)"></div>
+  <div class="scroll" id="bFeed"></div>
+ </section>
+ <nav class="nav"><button id="nTree" aria-label="Branches"></button><button id="nHome" aria-label="Home"></button></nav>
+</div>
+<div class="sheetwrap" id="sw"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"><span id="toastT"></span><button id="toastB"></button></div>
+<script>
+'use strict';
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+const IC={
+ tree:'<circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="12" r="2.2"/><path d="M6 7.2v9.6M6 12h9.8"/>',
+ home:'<path d="M4 11.2 12 4l8 7.2V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
+ menu:'<path d="M5 9h14M5 15h14"/>',back:'<path d="m14.5 5-7 7 7 7"/>',chev:'<path d="m9 6 6 6-6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',
+ more:'<circle cx="6" cy="12" r="1.1"/><circle cx="12" cy="12" r="1.1"/><circle cx="18" cy="12" r="1.1"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/>',
+ edit:'<path d="M5 19l1-4L16.5 4.5a1.8 1.8 0 0 1 2.5 0 1.8 1.8 0 0 1 0 2.5L8.5 17.5z"/>',trash:'<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>'
+};
+const ic=(n,s=24,w=1.9)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fmt(ts,time){if(!ts)return'—';const d=new Date(ts),n=new Date();let s=d.getDate()+' '+MON[d.getMonth()];if(d.getFullYear()!==n.getFullYear())s+=' '+d.getFullYear();if(time)s+=', '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');return s}
+const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)+s.length};
+const linkify=t=>esc(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
+
+/* ---------- storage: IndexedDB + local mirror ---------- */
+let idb=null,dbOK=true;
+const S={nodes:[],posts:[],lastBackup:0};
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('branches',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('nodes',{keyPath:'id'});d.createObjectStore('posts',{keyPath:'id'});d.createObjectStore('meta',{keyPath:'k'});d.createObjectStore('tr',{keyPath:'k'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+const store=(n,m)=>idb.transaction(n,m||'readonly').objectStore(n);
+const getAll=n=>new Promise((res,rej)=>{const q=store(n).getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+const put=(n,v)=>new Promise((res,rej)=>{const q=store(n,'readwrite').put(v);q.onsuccess=()=>res();q.onerror=()=>rej(q.error)});
+const getOne=(n,k)=>new Promise((res,rej)=>{const q=store(n).get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+function mirror(){try{localStorage.setItem('branches_mirror',JSON.stringify({t:Date.now(),nodes:S.nodes,posts:S.posts}))}catch(e){}}
+async function save(kind,obj){
+  try{await put(kind,obj);dbOK=true}catch(e){dbOK=false;toast('Could not save — export a backup now',null)}
+  mirror();scheduleSync();
+}
+async function loadAll(){
+  try{idb=await openDB();S.nodes=await getAll('nodes');S.posts=await getAll('posts');const m=await getOne('meta','lastBackup');S.lastBackup=m?m.v:0}
+  catch(e){dbOK=false;idb=null}
+  if(!S.nodes.length){
+    let mir=null;try{mir=JSON.parse(localStorage.getItem('branches_mirror')||'null')}catch(e){}
+    if(mir&&mir.nodes&&mir.nodes.length){S.nodes=mir.nodes;S.posts=mir.posts||[];if(idb){for(const n of S.nodes)await put('nodes',n);for(const p of S.posts)await put('posts',p)}setTimeout(()=>toast('Data restored from the local safety copy',null),600)}
+    else if(!localStorage.getItem('branches_seeded')){await seed();localStorage.setItem('branches_seeded','1')}
+  }
+  localStorage.setItem('branches_seeded','1');
+}
+async function seed(){
+  const base=Date.now();let i=0;
+  const add=async(def,parent)=>{const n={id:uid(),parent,title:def.t,kind:def.k,created:base+i,deletedAt:0};S.nodes.push(n);await put('nodes',n);
+    for(const tx of (def.p||[])){const p={id:uid(),node:n.id,text:tx,created:base+(++i)*1000,updated:base+i*1000,deletedAt:0};S.posts.push(p);await put('posts',p)}
+    for(const c of (def.c||[]))await add(c,n.id)};
+  const flw=(c)=>"FLW UP on next move. (pre — "+c+")";
+  const T=[
+   {t:'WEDO railway sector',k:'direction',c:[
+    {t:'IB GROUP',k:'agent',p:["Kyrgyzstan, Armenia, Moldova — in two of them EAC certification is required… What's in the plan for 2027?"],c:[
+     {t:'Georgia',k:'market',p:[flw("IB's visit to Georgia 14–18 Dec")]},
+     {t:'Azerbaijan',k:'market',p:[flw("we told them delivery time 70 days")]},
+     {t:'Uzbekistan',k:'market',p:[flw("Nikolay and IB had a conversation during the week of 14–18 Dec")]},
+     {t:'Tajikistan',k:'market',p:[flw("I sent them my contacts from railways to remind about this territory")]},
+     {t:'Turkmenistan',k:'market',p:[flw("on 14–18 Dec an inquiry on 50 sets was received")]},
+     {t:'Kyrgyzstan',k:'market'},{t:'Armenia',k:'market'},{t:'Moldova',k:'market'}]},
+    {t:'Kazsmart',k:'agent',c:[{t:'Kazakhstan',k:'market',c:[
+     {t:'CRCC Meishan + GEMAC',k:'topic',p:['Согласование технической части машин']},
+     {t:'EAC certification',k:'topic',p:['Ashat']},
+     {t:'Azurit',k:'topic',p:['Next order — ремкомплекты']},
+     {t:'Brake pads',k:'topic',p:['Колодки тормозные']}]}]},
+    {t:'BurzTrade',k:'agent',c:[{t:'Ukraine',k:'market',c:[
+     {t:'Screws',k:'topic',p:['Шурупы: запрос был, но сначала нужно разобраться с этой партией. Комиссия назначена на 22 декабря.']},
+     {t:'Track tools',k:'topic',p:['Инструменты для путей']}]}]}]},
+   {t:'ENERBOND',k:'direction'},{t:'DATIAN',k:'direction'}];
+  for(const d of T)await add(d,null);
+}
+
+/* ---------- model ---------- */
+const byId=id=>S.nodes.find(n=>n.id===id);
+const alive=n=>{while(n){if(n.deletedAt)return false;n=n.parent?byId(n.parent):null}return true};
+const kids=id=>S.nodes.filter(n=>n.parent===id&&!n.deletedAt).sort((a,b)=>a.created-b.created);
+const roots=()=>kids(null);
+function path(id){const a=[];let n=byId(id);while(n){a.unshift(n);n=n.parent?byId(n.parent):null}return a}
+function subtree(id){const out=[id];kids(id).forEach(k=>out.push(...subtree(k.id)));return out}
+const livePosts=()=>S.posts.filter(p=>!p.deletedAt&&byId(p.node)&&alive(byId(p.node)));
+function lastDate(id){const ids=new Set(subtree(id));let m=0;livePosts().forEach(p=>{if(ids.has(p.node)&&p.created>m)m=p.created});return m}
+
+/* ---------- ui state ---------- */
+const U={stack:['home'],edit:false,collapsed:new Set(JSON.parse(localStorage.getItem('branches_col')||'[]')),limit:80,q:'',searching:false,tr:{},curBranch:null};
+const trKey=(id,l)=>id+':'+l;
+function crumbHTML(id){return '<div class="crumb">'+path(id).map(n=>`<button data-go="${n.id}">${esc(n.title)}</button>`).join('<i>›</i>')+'</div>'}
+function postHTML(p){
+  const t=U.tr[p.id];
+  const tr=t?`<div class="pr"><small>${t.lang==='en'?'ENGLISH':'中文'}</small>${t.loading?'Translating…':esc(t.text)}</div>`:'';
+  return `<article class="post" data-p="${p.id}"><div class="av">T</div><div class="pb"><div class="ph"><div><b>takhir</b><span class="t">${fmt(p.created,true)}${p.updated&&p.updated-p.created>1500?' · edited':''}</span></div><button class="more" data-more="${p.id}" aria-label="Post options">${ic('more',20)}</button></div>${crumbHTML(p.node)}<div class="pt" dir="auto">${linkify(p.text)}</div>${tr}<div class="pa"><button data-tr="en" data-id="${p.id}" class="${t&&t.lang==='en'?'on':''}" aria-label="Translate to English">EN</button><button data-tr="zh" data-id="${p.id}" class="${t&&t.lang==='zh'?'on':''}" aria-label="Translate to Chinese">中文</button></div></div></article>`;
+}
+function feedHTML(list,lim){
+  if(!list.length)return '<div class="empty">No posts here yet.</div>';
+  const shown=list.slice(0,lim);
+  return shown.map(postHTML).join('')+(list.length>lim?`<div style="padding:16px;text-align:center"><button class="btn ghost" data-more-posts style="display:inline-flex">Show more</button></div>`:'');
+}
+function renderHome(){
+  let list=livePosts().sort((a,b)=>b.created-a.created);
+  if(U.q){const q=U.q.toLowerCase();list=list.filter(p=>p.text.toLowerCase().includes(q)||path(p.node).some(n=>n.title.toLowerCase().includes(q)))}
+  let top='';
+  if(U.searching)top=`<div class="srch"><div class="field"><input type="search" id="q" placeholder="Search posts and branches" value="${esc(U.q)}" autocomplete="off" autocapitalize="off"></div></div>`;
+  const nb=S.posts.length&&(Date.now()-S.lastBackup>7*864e5);
+  if(nb&&!U.searching)top+=`<div class="banner"><span>${S.lastBackup?'Last backup was more than a week ago.':'No backup yet.'} Save one so nothing gets lost.</span><button data-act="settings">Back up</button></div>`;
+  if(!isStandalone()&&/iphone|ipad/i.test(navigator.userAgent)&&!localStorage.getItem('branches_hint'))top+=`<div class="banner"><span>Install: tap Share, then “Add to Home Screen”.</span><button data-act="hint">OK</button></div>`;
+  const keep=document.activeElement&&document.activeElement.id==='q';
+  $('#homeTop').innerHTML=top;
+  $('#feed').innerHTML=feedHTML(list,U.limit);
+  if(keep){const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
+}
+function rowHTML(n,lvl){
+  const k=kids(n.id),open=!U.collapsed.has(n.id),has=k.length>0;
+  const kind=n.kind==='agent'?'agent':n.kind==='market'?'market':'';
+  let h=`<div class="row l${Math.min(lvl,3)===0?0:1}" style="padding-left:${10+lvl*20}px"><button class="tg" data-tog="${n.id}" aria-label="Expand or collapse">${has?ic(open?'down':'chev',18,2):'<span class="dot"></span>'}</button><button class="rl" data-open="${n.id}"><span>${esc(n.title)}</span>${kind?`<small>${kind}</small>`:''}</button>`;
+  if(U.edit)h+=`<button class="ea" data-add="${n.id}" aria-label="Add sub-branch">${ic('plus',20)}</button><button class="ea" data-ren="${n.id}" aria-label="Rename">${ic('edit',19)}</button><button class="ea" data-del="${n.id}" aria-label="Delete">${ic('trash',19)}</button>`;
+  else h+=`<span class="rd">${fmt(lastDate(n.id))}</span>`;
+  h+='</div>';
+  if(has&&open)k.forEach(c=>h+=rowHTML(c,lvl+1));
+  return h;
+}
+function renderTree(){
+  let h=roots().map(n=>rowHTML(n,0)).join('');
+  if(!S.nodes.length)h='<div class="empty">No data found on this device.<br>Open Settings to restore from a backup.</div>';
+  if(U.edit)h+=`<div style="padding:14px 16px"><button class="btn ghost" data-add="" style="display:inline-flex">+ New direction</button></div>`;
+  $('#treeList').innerHTML=h;$('#tEdit').textContent=U.edit?'Done':'Edit';
+}
+function renderBranch(){
+  const n=byId(U.curBranch);if(!n)return;
+  $('#bTitle').textContent=n.title;$('#bCrumb').innerHTML=crumbHTML(n.id);
+  const ids=new Set(subtree(n.id));
+  const list=livePosts().filter(p=>ids.has(p.node)).sort((a,b)=>b.created-a.created);
+  $('#bFeed').innerHTML=list.length?feedHTML(list,U.limit):'<div class="empty">No posts yet.<br>Tap + to write the first one.</div>';
+}
+function renderAll(){renderHome();renderTree();if(U.curBranch)renderBranch();setNav()}
+function setNav(){const cur=U.stack[U.stack.length-1];$('#nTree').className=cur==='tree'?'on':'';$('#nHome').className=cur==='home'?'on':''}
+function go(where,id){
+  if(where==='branch'){U.curBranch=id;renderBranch();U.stack=U.stack.filter(x=>x!=='branch');U.stack.push('branch');$('#tree').classList.remove('open');$('#branch').classList.add('open')}
+  else if(where==='tree'){U.stack=['home','tree'];renderTree();$('#branch').classList.remove('open');$('#tree').classList.add('open')}
+  else{U.stack=['home'];$('#tree').classList.remove('open');$('#branch').classList.remove('open');renderHome()}
+  setNav();
+}
+function back(){const cur=U.stack[U.stack.length-1];if(cur==='branch'){U.stack.pop();$('#branch').classList.remove('open');const p=U.stack[U.stack.length-1];if(p==='tree')$('#tree').classList.add('open');else $('#tree').classList.remove('open')}else if(cur==='tree'){go('home')}setNav()}
+
+/* ---------- sheets / toast ---------- */
+function sheet(html,bottom){const s=$('#sheet');s.className='sheet'+(bottom?' bottom':'');s.innerHTML=html;$('#sw').classList.add('show')}
+function closeSheet(){$('#sw').classList.remove('show');$('#sheet').innerHTML=''}
+let tt=null;
+function toast(msg,label,fn){$('#toastT').textContent=msg;const b=$('#toastB');b.textContent=label||'';b.style.display=label?'':'none';b.onclick=()=>{$('#toast').classList.remove('show');fn&&fn()};$('#toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('show'),label?6500:3500)}
+function composeSheet(node,post){
+  const key='branches_draft_'+(post?post.id:node.id);
+  let draft=post?post.text:(localStorage.getItem(key)||'');
+  sheet(`<div class="shh"><button class="tb" data-x style="padding-left:0">Cancel</button><h2>${post?'Edit post':'New post'}</h2><button class="btn" id="cOk" ${draft.trim()?'':'disabled'}>${post?'Save':'Post'}</button></div>
+  <div class="crumb" style="margin:0 0 4px">${path(node.id).map(n=>esc(n.title)).join(' › ')}</div>
+  <textarea id="cTx" placeholder="What's new?" dir="auto" autocapitalize="sentences">${esc(draft)}</textarea>`);
+  const tx=$('#cTx'),ok=$('#cOk');setTimeout(()=>tx.focus(),60);tx.setSelectionRange(tx.value.length,tx.value.length);
+  tx.oninput=()=>{ok.disabled=!tx.value.trim();if(!post)try{localStorage.setItem(key,tx.value)}catch(e){}};
+  ok.onclick=async()=>{const v=tx.value.trim();if(!v)return;
+    if(post){post.text=v;post.updated=Date.now();delete U.tr[post.id];await save('posts',post)}
+    else{const p={id:uid(),node:node.id,text:v,created:Date.now(),updated:Date.now(),deletedAt:0};S.posts.push(p);await save('posts',p);try{localStorage.removeItem(key)}catch(e){}}
+    closeSheet();renderAll()};
+}
+function inputSheet(title,val,kindOpts,done){
+  let kind=kindOpts?kindOpts.def:null;
+  sheet(`<div class="shh"><button class="tb" data-x style="padding-left:0">Cancel</button><h2>${title}</h2><button class="btn" id="iOk">Save</button></div>
+  <div class="field"><input type="text" id="iTx" value="${esc(val)}" placeholder="Name" autocomplete="off"></div>
+  ${kindOpts?`<div class="lbl">Type</div><div class="seg">${kindOpts.list.map(k=>`<button data-k="${k}" class="${k===kind?'on':''}">${k}</button>`).join('')}</div>`:''}`);
+  const tx=$('#iTx');setTimeout(()=>tx.focus(),60);
+  $('#sheet').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;$('#sheet').querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('on',x===b))});
+  const go_=()=>{const v=tx.value.trim();if(!v)return;done(v,kind);closeSheet()};
+  $('#iOk').onclick=go_;tx.onkeydown=e=>{if(e.key==='Enter')go_()};
+}
+
+/* ---------- translation ---------- */
+const cut=(t,n)=>{const out=[];let s=t;while(s.length>n){let i=s.lastIndexOf('\n',n);if(i<n*.4)i=s.lastIndexOf('. ',n);if(i<n*.4)i=n;out.push(s.slice(0,i+1));s=s.slice(i+1)}out.push(s);return out};
+async function gtx(text,tl){
+  const parts=cut(text,1400);let out='',src='';
+  for(const p of parts){
+    const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+tl+'&dt=t&q='+encodeURIComponent(p));
+    if(!r.ok)throw new Error('http '+r.status);const j=await r.json();out+=(j[0]||[]).map(x=>x[0]).join('');src=src||j[2]||''}
+  return{text:out,src};
+}
+async function mymemory(text,tl){
+  if(text.length>450)throw new Error('long');
+  const sl=/[\u0400-\u04FF]/.test(text)?'ru':/[\u4e00-\u9fff]/.test(text)?'zh-CN':'en';
+  const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(text)+'&langpair='+sl+'|'+tl);
+  const j=await r.json();if(!j.responseData||!j.responseData.translatedText)throw new Error('mm');return{text:j.responseData.translatedText,src:sl};
+}
+async function translate(p,lang){
+  const cur=U.tr[p.id];if(cur&&cur.lang===lang&&!cur.loading){delete U.tr[p.id];renderAll();return}
+  const tl=lang==='en'?'en':'zh-CN',k=tl+':'+hash(p.text);
+  let c=null;try{c=idb?await getOne('tr',k):null}catch(e){}
+  if(c){U.tr[p.id]={lang,text:c.v};renderAll();return}
+  U.tr[p.id]={lang,loading:true,text:''};renderAll();
+  try{
+    let r;try{r=await gtx(p.text,tl)}catch(e){r=await mymemory(p.text,tl)}
+    const same=r.src&&r.src.toLowerCase().startsWith(lang==='en'?'en':'zh');
+    const text=same?'(Already in this language)':r.text;
+    if(!same&&idb)try{await put('tr',{k,v:text})}catch(e){}
+    U.tr[p.id]={lang,text};
+  }catch(e){U.tr[p.id]={lang,text:navigator.onLine?'Translation is unavailable right now.':'No internet. Translations you opened before still work offline.'}}
+  renderAll();
+}
+
+/* ---------- backup / settings ---------- */
+const isStandalone=()=>window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+function backupObj(){return{app:'branches',version:1,exportedAt:new Date().toISOString(),nodes:S.nodes,posts:S.posts}}
+async function exportBackup(){
+  const name='branches-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  const file=new File([JSON.stringify(backupObj(),null,1)],name,{type:'application/json'});
+  let ok=false;
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});ok=true}}catch(e){if(e&&e.name==='AbortError')return}
+  if(!ok){const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);ok=true}
+  S.lastBackup=Date.now();if(idb)try{await put('meta',{k:'lastBackup',v:S.lastBackup})}catch(e){}
+  toast('Backup ready — save it to Files or iCloud Drive',null);renderAll();
+}
+function importBackup(file){
+  const r=new FileReader();r.onload=async()=>{
+    try{const j=JSON.parse(r.result);if(j.app!=='branches'||!Array.isArray(j.nodes)||!Array.isArray(j.posts))throw 0;
+      mirror();try{localStorage.setItem('branches_pre_import',localStorage.getItem('branches_mirror')||'')}catch(e){}
+      let a=0,b=0;
+      for(const n of j.nodes){const e=byId(n.id);if(!e){S.nodes.push(n);await put('nodes',n);a++}else if((n.deletedAt||0)!==(e.deletedAt||0)||n.title!==e.title){Object.assign(e,n);await put('nodes',e)}}
+      for(const p of j.posts){const e=S.posts.find(x=>x.id===p.id);if(!e){S.posts.push(p);await put('posts',p);b++}else if((p.updated||0)>(e.updated||0)){Object.assign(e,p);await put('posts',e)}}
+      mirror();closeSheet();renderAll();toast('Backup merged: '+b+' new posts, '+a+' new branches',null)
+    }catch(e){toast('This file is not a Branches backup',null)}};
+  r.readAsText(file);
+}
+async function settingsSheet(){
+  let persisted='unknown';try{if(navigator.storage&&navigator.storage.persisted)persisted=(await navigator.storage.persisted())?'protected':'not protected'}catch(e){}
+  sheet(`<div class="shh"><button class="tb" data-x style="padding-left:0">Close</button><h2>Settings</h2><span style="width:60px"></span></div>
+  <div class="lbl">Your data lives only on this iPhone</div>
+  <button class="item" data-act="export"><span>Export backup</span><small>${S.lastBackup?'last: '+fmt(S.lastBackup,true):'never'}</small></button>
+  <label class="item" style="cursor:pointer"><span>Import backup (merge)</span><input type="file" id="imp" accept=".json,application/json" style="display:none"></label>
+  <button class="item" data-act="gh"><span>GitHub sync (for Claude)</span><small>${(GH()&&GH().repo)?(GH().err?'error':(GH().last?'on · '+fmt(GH().last):'on')):'off'}</small></button>
+  <button class="item" data-act="trash"><span>Recently deleted</span><small></small></button>
+  <div class="lbl">Status</div>
+  <div class="item"><span>Storage</span><small>${persisted}${dbOK?'':' · write error'}</small></div>
+  <div class="item"><span>Posts / branches</span><small>${livePosts().length} / ${S.nodes.filter(alive).length}</small></div>
+  <div class="item"><span>Version</span><small>${window.APP_VERSION}</small></div>
+  <div class="lbl" style="line-height:18px">Translation (EN / 中文) needs internet and sends only the post you tap to a translation service. Everything else works offline.</div>`,false);
+  $('#imp').onchange=e=>{if(e.target.files[0])importBackup(e.target.files[0])};
+}
+function trashSheet(){
+  const dn=S.nodes.filter(n=>n.deletedAt&&(!n.parent||alive(byId(n.parent)))).sort((a,b)=>b.deletedAt-a.deletedAt);
+  const dp=S.posts.filter(p=>p.deletedAt&&byId(p.node)&&alive(byId(p.node))).sort((a,b)=>b.deletedAt-a.deletedAt);
+  const items=[...dn.map(n=>`<div class="item"><span>${esc(n.title)} <small>branch</small></span><button class="btn ghost" data-rn="${n.id}">Restore</button></div>`),
+   ...dp.map(p=>`<div class="item"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:10px">${esc(p.text.slice(0,60))}</span><button class="btn ghost" data-rp="${p.id}">Restore</button></div>`)];
+  sheet(`<div class="shh"><button class="tb" data-x style="padding-left:0">Close</button><h2>Recently deleted</h2><span style="width:60px"></span></div>${items.join('')||'<div class="empty">Nothing here.</div>'}`);
+}
+
+
+/* ---------- GitHub sync (one-way: phone -> private repo, so Claude can read it) ---------- */
+const GH=()=>{try{return JSON.parse(localStorage.getItem('branches_gh')||'null')}catch(e){return null}};
+let syncT=null,syncing=false;
+function scheduleSync(){const g=GH();if(!g||!g.repo||!g.token)return;clearTimeout(syncT);syncT=setTimeout(syncNow,4000)}
+const b64=s=>btoa(unescape(encodeURIComponent(s)));
+async function syncNow(manual){
+  const g=GH();if(!g||!g.repo||!g.token)return;
+  if(!navigator.onLine){if(manual)toast('No internet — will sync automatically',null);return}
+  if(syncing){scheduleSync();return}syncing=true;
+  try{
+    const api='https://api.github.com/repos/'+g.repo+'/contents/data.json';
+    const h={Authorization:'Bearer '+g.token,Accept:'application/vnd.github+json','Content-Type':'application/json'};
+    let sha;const r0=await fetch(api,{headers:h});
+    if(r0.ok){sha=(await r0.json()).sha}else if(r0.status!==404)throw new Error('GitHub '+r0.status+(r0.status===401||r0.status===403?' (check token access)':''));
+    const body={message:'sync '+new Date().toISOString(),content:b64(JSON.stringify(backupObj(),null,1))};if(sha)body.sha=sha;
+    const r1=await fetch(api,{method:'PUT',headers:h,body:JSON.stringify(body)});
+    if(!r1.ok)throw new Error('GitHub '+r1.status);
+    g.last=Date.now();g.err='';localStorage.setItem('branches_gh',JSON.stringify(g));
+    if(manual)toast('Synced to GitHub',null)
+  }catch(e){g.err=String(e.message||e);localStorage.setItem('branches_gh',JSON.stringify(g));if(manual)toast('Sync failed: '+g.err,null)}
+  syncing=false;
+}
+window.addEventListener('online',()=>scheduleSync());
+function syncSheet(){
+  const g=GH()||{};
+  sheet(`<div class="shh"><button class="tb" data-x style="padding-left:0">Close</button><h2>GitHub sync</h2><span style="width:60px"></span></div>
+  <div class="lbl" style="line-height:18px">Sends a copy of your data to a private repository so Claude can read it. Nothing else is sent.</div>
+  <div class="lbl">Repository (owner/name)</div><div class="field"><input type="text" id="gRepo" value="${esc(g.repo||'')}" placeholder="yourname/branches-data" autocapitalize="off" autocomplete="off" spellcheck="false"></div>
+  <div class="lbl">Access token</div><div class="field"><input type="text" id="gTok" value="${esc(g.token||'')}" placeholder="github_pat_…" autocapitalize="off" autocomplete="off" spellcheck="false"></div>
+  <div class="lbl">${g.last?'Last sync: '+fmt(g.last,true):'Not synced yet'}${g.err?' · '+esc(g.err):''}</div>
+  <div style="display:flex;gap:10px;margin-top:8px"><button class="btn ghost" id="gOff" style="flex:1;justify-content:center">Turn off</button><button class="btn" id="gOk" style="flex:1;justify-content:center">Save &amp; sync</button></div>`);
+  $('#gOk').onclick=()=>{const repo=$('#gRepo').value.trim(),token=$('#gTok').value.trim();if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||token.length<20){toast('Enter repository as owner/name and a valid token',null);return}
+    localStorage.setItem('branches_gh',JSON.stringify({repo,token}));closeSheet();syncNow(true)};
+  $('#gOff').onclick=()=>{localStorage.removeItem('branches_gh');closeSheet();toast('GitHub sync is off',null)};
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button,a,label');if(!t)return;
+  if(t.matches('[data-x]')){closeSheet();return}
+  if(t.dataset.go){go('branch',t.dataset.go);return}
+  if(t.dataset.open){go('branch',t.dataset.open);return}
+  if(t.dataset.tog){const id=t.dataset.tog;if(!kids(id).length)return go('branch',id);U.collapsed.has(id)?U.collapsed.delete(id):U.collapsed.add(id);localStorage.setItem('branches_col',JSON.stringify([...U.collapsed]));renderTree();return}
+  if(t.dataset.tr){const p=S.posts.find(x=>x.id===t.dataset.id);if(p)translate(p,t.dataset.tr);return}
+  if(t.dataset.more){const p=S.posts.find(x=>x.id===t.dataset.more);
+    sheet(`<button class="item" data-pe="${p.id}">Edit</button><button class="item" data-pc="${p.id}">Copy text</button><button class="item" data-pd="${p.id}" style="font-weight:700">Delete</button><button class="item" data-x style="color:var(--mute);border:0">Cancel</button>`,true);return}
+  if(t.dataset.pe){const p=S.posts.find(x=>x.id===t.dataset.pe);closeSheet();composeSheet(byId(p.node),p);return}
+  if(t.dataset.pc){const p=S.posts.find(x=>x.id===t.dataset.pc);try{await navigator.clipboard.writeText(p.text);toast('Copied',null)}catch(e){toast('Could not copy',null)}closeSheet();return}
+  if(t.dataset.pd){const p=S.posts.find(x=>x.id===t.dataset.pd);p.deletedAt=Date.now();await save('posts',p);closeSheet();renderAll();toast('Post deleted','Undo',async()=>{p.deletedAt=0;await save('posts',p);renderAll()});return}
+  if(t.dataset.rp){const p=S.posts.find(x=>x.id===t.dataset.rp);p.deletedAt=0;await save('posts',p);trashSheet();renderAll();return}
+  if(t.dataset.rn){const n=byId(t.dataset.rn);n.deletedAt=0;await save('nodes',n);trashSheet();renderAll();return}
+  if(t.dataset.morePosts!==undefined&&t.hasAttribute('data-more-posts')){U.limit+=80;renderAll();return}
+  if(t.dataset.add!==undefined){const pid=t.dataset.add||null,par=pid?byId(pid):null;const order=['direction','agent','market','topic'];const def=par?(order[Math.min(order.indexOf(par.kind)+1,3)]):'direction';
+    inputSheet(par?'New under '+esc(par.title):'New direction','',par?{list:['agent','market','topic'],def:def==='direction'?'agent':def}:null,async(v,k)=>{const n={id:uid(),parent:pid,title:v,kind:par?k:'direction',created:Date.now(),deletedAt:0};S.nodes.push(n);await save('nodes',n);if(pid)U.collapsed.delete(pid);renderAll()});return}
+  if(t.dataset.ren){const n=byId(t.dataset.ren);inputSheet('Rename',n.title,null,async v=>{n.title=v;await save('nodes',n);renderAll()});return}
+  if(t.dataset.del){const n=byId(t.dataset.del);const c=subtree(n.id).length-1,pc=livePosts().filter(p=>subtree(n.id).includes(p.node)).length;
+    sheet(`<div class="shh"><h2>Delete “${esc(n.title)}”?</h2></div><div class="lbl" style="font-size:14px;line-height:20px;color:var(--ink)">${c} sub-branches and ${pc} posts will be hidden. You can restore them from Settings → Recently deleted.</div><div style="display:flex;gap:10px;margin-top:14px"><button class="btn ghost" data-x style="flex:1;justify-content:center">Cancel</button><button class="btn" id="dOk" style="flex:1;justify-content:center">Delete</button></div>`,true);
+    $('#dOk').onclick=async()=>{n.deletedAt=Date.now();await save('nodes',n);closeSheet();renderAll()};return}
+  if(t.dataset.act==='settings'){settingsSheet();return}
+  if(t.dataset.act==='export'){exportBackup();return}
+  if(t.dataset.act==='trash'){trashSheet();return}
+  if(t.dataset.act==='gh'){syncSheet();return}
+  if(t.dataset.act==='hint'){localStorage.setItem('branches_hint','1');renderHome();return}
+});
+$('#hMenu').innerHTML=ic('menu');$('#hSearch').innerHTML=ic('search');$('#tBack').innerHTML=ic('back');$('#tSet').innerHTML=ic('gear');$('#bBack').innerHTML=ic('back');$('#bAdd').innerHTML=ic('plus');$('#nTree').innerHTML=ic('tree');$('#nHome').innerHTML=ic('home');
+$('#hMenu').onclick=()=>go('tree');$('#tBack').onclick=()=>go('home');$('#bBack').onclick=back;
+$('#nTree').onclick=()=>go('tree');$('#nHome').onclick=()=>go('home');
+$('#tSet').onclick=settingsSheet;$('#tEdit').onclick=()=>{U.edit=!U.edit;renderTree()};
+$('#bAdd').onclick=()=>{const n=byId(U.curBranch);if(n)composeSheet(n)};
+$('#hSearch').onclick=()=>{U.searching=!U.searching;if(!U.searching)U.q='';renderHome();if(U.searching)setTimeout(()=>{const q=$('#q');q&&q.focus()},40)};
+document.addEventListener('input',e=>{if(e.target.id==='q'){U.q=e.target.value;renderHome()}});
+$('#sw').addEventListener('click',e=>{if(e.target.id==='sw')closeSheet()});
+/* swipe: right on home opens branches; left on branches closes; right on branch goes back */
+let sx=0,sy=0,st=0;
+document.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
+document.addEventListener('touchend',e=>{if($('#sw').classList.contains('show'))return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*.5||Date.now()-st>700)return;
+  const cur=U.stack[U.stack.length-1];
+  if(dx>0){if(cur==='home')go('tree');else if(cur==='branch')back()}else{if(cur==='tree')go('home')}},{passive:true});
+
+/* ---------- boot ---------- */
+window.APP_VERSION='1.0.1';
+(async()=>{
+  const sp=$('#splash'),t0=Date.now(),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  requestAnimationFrame(()=>sp.classList.add('go'));
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  await loadAll();renderAll();scheduleSync();
+  const wait=Math.max(0,(reduce?500:2300)-(Date.now()-t0));
+  setTimeout(()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),500)},wait);
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(r=>{r.addEventListener('updatefound',()=>{const w=r.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)toast('Update ready','Reload',()=>location.reload())})})}).catch(()=>{})}
+})();
+</script>
+</body>
+</html>
