@@ -39,6 +39,7 @@ header.bar h1{margin:0;font-size:calc(20px*var(--fs));font-weight:700;letter-spa
 .ph b{font-weight:600;font-size:calc(15px*var(--fs))}.ph .t{color:var(--mute);font-size:calc(13px*var(--fs));margin-left:6px}
 .more{width:44px;height:32px;margin:-6px -10px -6px 0;display:flex;align-items:center;justify-content:flex-end;padding-right:10px;color:var(--mute)}
 .crumb{font-size:calc(12.5px*var(--fs));line-height:calc(19px*var(--fs));color:var(--mute);margin-top:2px}
+.tbar{padding:4px 16px 2px}.tbar .crumb{margin:0}
 .crumb span{color:var(--mute);font-size:calc(12.5px*var(--fs))}
 .crumb button{display:inline;color:var(--mute);padding:0;font-size:calc(12.5px*var(--fs))}.crumb button:last-child{color:var(--ink);font-weight:600}
 .crumb i{font-style:normal;color:var(--arrow);margin:0 4px}
@@ -107,7 +108,7 @@ textarea{min-height:170px;line-height:calc(22px*var(--fs));padding:8px 0}
 
 <div id="app">
  <section id="home" class="screen">
-  <header class="bar"><button class="ib" id="hMenu" aria-label="Open branches"></button><h1>Ventures</h1><button class="ib" id="hSearch" aria-label="Search"></button></header>
+  <header class="bar"><div style="display:flex"><button class="ib" id="hMenu" aria-label="Open topics"></button><span class="ib" aria-hidden="true"></span></div><h1>Ventures</h1><div style="display:flex"><button class="ib" id="hSearch" aria-label="Search"></button><button class="ib" id="hAdd" aria-label="New post" style="visibility:hidden"></button></div></header>
   <div id="homeTop"></div>
   <div class="scroll" id="feed"></div>
  </section>
@@ -221,12 +222,12 @@ const livePosts=()=>S.posts.filter(p=>!p.deletedAt&&byId(p.node)&&alive(byId(p.n
 function lastDate(id){const ids=new Set(subtree(id));let m=0;livePosts().forEach(p=>{if(ids.has(p.node)&&p.created>m)m=p.created});return m}
 
 /* ---------- ui state ---------- */
-const U={stack:['home'],edit:false,collapsed:new Set(JSON.parse(localStorage.getItem('branches_col')||'[]')),limit:80,q:'',searching:false,curBranch:null};
+const U={stack:['home'],edit:false,collapsed:new Set(JSON.parse(localStorage.getItem('branches_col')||'[]')),limit:80,q:'',searching:false,curBranch:null,sel:null};
 const trKey=(id,l)=>id+':'+l;
 function crumbHTML(id){return '<div class="crumb">'+path(id).map(n=>n.kind==='topic'?`<button data-go="${n.id}">${esc(n.title)}</button>`:`<span>${esc(n.title)}</span>`).join('<i>›</i>')+'</div>'}
 const AV=()=>{try{return localStorage.getItem('branches_avatar')||''}catch(e){return ''}};
 function postHTML(p){
-  return `<article class="post" data-p="${p.id}"><div class="av">${AV()?`<img src="${AV()}" alt="">`:'T'}</div><div class="pb"><div class="ph"><div><b>Tahir</b><span class="t">${fmt(p.created,true)}${p.updated&&p.updated-p.created>1500?' · edited':''}</span></div><button class="more" data-more="${p.id}" aria-label="Post options">${ic('more',20)}</button></div>${crumbHTML(p.node)}<div class="pt" dir="auto">${linkify(p.text)}</div></div></article>`;
+  return `<article class="post" data-p="${p.id}"><div class="av">${AV()?`<img src="${AV()}" alt="">`:'T'}</div><div class="pb"><div class="ph"><div><b>Tahir</b><span class="t">${fmt(p.created,true)}${p.updated&&p.updated-p.created>1500?' · edited':''}</span></div><button class="more" data-more="${p.id}" aria-label="Post options">${ic('more',20)}</button></div>${(U.sel&&!U.q)?'':crumbHTML(p.node)}<div class="pt" dir="auto">${linkify(p.text)}</div></div></article>`;
 }
 function feedHTML(list,lim){
   if(!list.length)return '<div class="empty">No posts here yet.</div>';
@@ -234,14 +235,18 @@ function feedHTML(list,lim){
   return shown.map(postHTML).join('')+(list.length>lim?`<div style="padding:16px;text-align:center"><button class="btn ghost" data-more-posts style="display:inline-flex">Show more</button></div>`:'');
 }
 function renderHome(){
-  let list=livePosts().sort((a,b)=>b.created-a.created);
+  if(U.sel&&!(byId(U.sel)&&alive(byId(U.sel))))U.sel=null;
+  const ids=U.sel?new Set(subtree(U.sel)):null;
+  let list=(U.q||ids?livePosts().filter(p=>U.q||ids.has(p.node)):[]).sort((a,b)=>b.created-a.created);
   if(U.q){const q=U.q.toLowerCase();list=list.filter(p=>p.text.toLowerCase().includes(q)||path(p.node).some(n=>n.title.toLowerCase().includes(q)))}
   let top='';
   if(U.searching)top=`<div class="srch"><div class="field"><input type="search" id="q" placeholder="Search posts and branches" value="${esc(U.q)}" autocomplete="off" autocapitalize="off"></div></div>`;
   if(!isStandalone()&&/iphone|ipad/i.test(navigator.userAgent)&&!localStorage.getItem('branches_hint'))top+=`<div class="banner"><span>Install: tap Share, then “Add to Home Screen”.</span><button data-act="hint">OK</button></div>`;
+  if(U.sel&&!U.q)top+=`<div class="tbar">${crumbHTML(U.sel)}</div>`;
+  $('#hAdd').style.visibility=U.sel?'visible':'hidden';
   const keep=document.activeElement&&document.activeElement.id==='q';
   $('#homeTop').innerHTML=top;
-  $('#feed').innerHTML=feedHTML(list,U.limit);
+  $('#feed').innerHTML=list.length?feedHTML(list,U.limit):(U.q?'<div class="empty">Nothing found.</div>':U.sel?'<div class="empty">No posts yet.<br>Tap + to write the first one.</div>':'<div class="empty">Open a topic to see its posts.<br><button class="btn ghost" data-act="tree" style="display:inline-flex;margin-top:14px">Open topics</button></div>');
   if(keep){const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
 }
 function rowHTML(n,lvl){
@@ -270,9 +275,8 @@ function renderBranch(){
 function renderAll(){renderHome();renderTree();if(U.curBranch)renderBranch();setNav()}
 function setNav(){const cur=U.stack[U.stack.length-1];$('#nTree').className=cur==='tree'?'on':'';$('#nHome').className=cur==='home'?'on':''}
 function go(where,id){
-  if(where==='branch'&&!(byId(id)&&byId(id).kind==='topic'))return;
-  if(where==='branch'){U.curBranch=id;renderBranch();U.stack=U.stack.filter(x=>x!=='branch');U.stack.push('branch');$('#tree').classList.remove('open');$('#branch').classList.add('open')}
-  else if(where==='tree'){U.stack=['home','tree'];renderTree();$('#branch').classList.remove('open');$('#tree').classList.add('open')}
+  if(where==='branch'){const n=byId(id);if(!n||n.kind!=='topic')return;U.sel=id;U.q='';U.searching=false;U.limit=80;where='home'}
+  if(where==='tree'){U.stack=['home','tree'];renderTree();$('#branch').classList.remove('open');$('#tree').classList.add('open')}
   else{U.stack=['home'];$('#tree').classList.remove('open');$('#branch').classList.remove('open');renderHome()}
   setNav();
 }
@@ -443,13 +447,14 @@ document.addEventListener('click',async e=>{
     $('#dOk').onclick=async()=>{n.deletedAt=Date.now();await save('nodes',n);closeSheet();renderAll()};return}
   if(t.dataset.fs){const v=t.dataset.fs;document.documentElement.style.setProperty('--fs',v);try{localStorage.setItem('branches_fs',v)}catch(e){}t.parentNode.querySelectorAll('[data-fs]').forEach(x=>x.classList.toggle('on',x===t));return}
   if(t.dataset.act==='avatar-clear'){try{localStorage.removeItem('branches_avatar')}catch(e){}closeSheet();renderAll();toast('Photo removed',null);return}
+  if(t.dataset.act==='tree'){go('tree');return}
   if(t.dataset.act==='settings'){settingsSheet();return}
   if(t.dataset.act==='export'){exportBackup();return}
   if(t.dataset.act==='trash'){trashSheet();return}
   if(t.dataset.act==='gh'){syncSheet();return}
   if(t.dataset.act==='hint'){localStorage.setItem('branches_hint','1');renderHome();return}
 });
-$('#hMenu').innerHTML=ic('menu');$('#hSearch').innerHTML=ic('search');$('#tBack').innerHTML=ic('back');$('#bBack').innerHTML=ic('back');$('#bAdd').innerHTML=ic('plus');$('#nTree').innerHTML=ic('tree');$('#nHome').innerHTML=ic('home');
+$('#hMenu').innerHTML=ic('menu');$('#hSearch').innerHTML=ic('search');$('#hAdd').innerHTML=ic('plus');$('#hAdd').onclick=()=>{const n=byId(U.sel);if(n)composeSheet(n)};$('#tBack').innerHTML=ic('back');$('#bBack').innerHTML=ic('back');$('#bAdd').innerHTML=ic('plus');$('#nTree').innerHTML=ic('tree');$('#nHome').innerHTML=ic('home');
 $('#hMenu').onclick=()=>go('tree');$('#tBack').onclick=()=>go('home');$('#bBack').onclick=back;
 $('#nTree').onclick=()=>go('tree');$('#nHome').onclick=()=>go('home');
 function themeIcon(){const d=document.documentElement.dataset.theme==='dark';$('#tTheme').innerHTML=ic(d?'moon':'sun')}
@@ -470,7 +475,7 @@ document.addEventListener('touchend',e=>{if($('#sw').classList.contains('show'))
   if(dx>0){if(cur==='home')go('tree');else if(cur==='branch')back()}else{if(cur==='tree')go('home')}},{passive:true});
 
 /* ---------- boot ---------- */
-window.APP_VERSION='1.0.6';
+window.APP_VERSION='1.0.7';
 (async()=>{
   const sp=$('#splash'),t0=Date.now(),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   requestAnimationFrame(()=>sp.classList.add('go'));
